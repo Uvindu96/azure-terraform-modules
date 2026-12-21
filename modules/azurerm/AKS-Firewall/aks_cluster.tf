@@ -118,12 +118,16 @@ resource "azurerm_kubernetes_cluster" "aks_cluster" {
   network_profile {
     network_plugin      = var.network_plugin
     network_plugin_mode = var.network_plugin_mode
-    network_policy      = var.network_plugin == "none" ? null : var.network_policy
-    load_balancer_sku   = "standard"
-    pod_cidr            = var.network_plugin == "none" ? null : var.pod_cidr
-    service_cidr        = var.service_cidr
-    dns_service_ip      = var.dns_service_ip
-    outbound_type       = "userDefinedRouting"
+    # network_policy is only meaningful for Azure CNI (plugin = "azure").
+    network_policy    = var.network_plugin == "none" ? null : var.network_policy
+    load_balancer_sku = "standard"
+    # pod_cidr is forbidden by Azure only when plugin = "azure" AND mode != "overlay".
+    # BYO CNI (plugin = "none") may set pod_cidr so the CNI's IPAM pool matches
+    # what the cluster advertises (Cilium clusterPoolIPv4PodCIDRList, kubenet, etc.).
+    pod_cidr       = (var.network_plugin == "azure" && var.network_plugin_mode != "overlay") ? null : var.pod_cidr
+    service_cidr   = var.service_cidr
+    dns_service_ip = var.dns_service_ip
+    outbound_type  = "userDefinedRouting"
   }
 
   dynamic "key_vault_secrets_provider" {

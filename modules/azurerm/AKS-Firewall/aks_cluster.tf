@@ -44,7 +44,12 @@ resource "azurerm_kubernetes_cluster" "aks_cluster" {
       windows_profile,
       default_node_pool[0].orchestrator_version,
       microsoft_defender,
-      api_server_access_profile
+      api_server_access_profile,
+      # pod_cidr is immutable in Azure — ARM rejects mutation after create.
+      # Keeping it in the plan turns any var/default drift into a destructive
+      # cluster replace (observed on BT when the module's aks_pod_cidr default
+      # shifted post-create). Ignoring matches Azure's actual behavior.
+      network_profile[0].pod_cidr,
     ]
   }
 

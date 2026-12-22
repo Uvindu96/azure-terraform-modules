@@ -54,6 +54,19 @@ resource "azurerm_network_security_group" "bastion_nsg" {
   tags                = var.tags
 }
 
+# Optional public IP for SSH from an allowlist (operator breakout). Null when
+# public_ip_enabled = false (default); production should rely on VPN / Azure
+# Bastion rather than a public IP.
+resource "azurerm_public_ip" "bastion_public_ip" {
+  count               = var.public_ip_enabled ? 1 : 0
+  name                = join("-", [var.public_ip_abbreviation, var.nic_name])
+  location            = var.location
+  resource_group_name = var.resource_group_name
+  tags                = var.tags
+  allocation_method   = "Static"
+  sku                 = "Standard"
+}
+
 # Create network interface
 resource "azurerm_network_interface" "bastion_nic" {
   name                = join("-", [var.nic_abbreviation, var.nic_name])
@@ -68,7 +81,26 @@ resource "azurerm_network_interface" "bastion_nic" {
     name                          = join("-", [var.ip_configuration_abbreviation, var.ip_configuration_name])
     subnet_id                     = azurerm_subnet.bastion_subnet.id
     private_ip_address_allocation = "Dynamic"
+    public_ip_address_id          = var.public_ip_enabled ? azurerm_public_ip.bastion_public_ip[0].id : null
   }
+}
+
+# SSH allowlist on the bastion subnet NSG. Empty list = no public SSH rule
+# (default); operators then rely on VPN / peering to reach the private IP.
+resource "azurerm_network_security_rule" "bastion_ssh_allowlist" {
+  count                       = length(var.ssh_source_ip_rules) == 0 ? 0 : 1
+  name                        = "allow-ssh-from-allowlist"
+  resource_group_name         = var.resource_group_name
+  network_security_group_name = azurerm_network_security_group.bastion_nsg.name
+  priority                    = 100
+  direction                   = "Inbound"
+  access                      = "Allow"
+  protocol                    = "Tcp"
+  source_port_range           = "*"
+  destination_port_range      = "22"
+  source_address_prefixes     = var.ssh_source_ip_rules
+  destination_address_prefix  = "*"
+  depends_on                  = [azurerm_network_security_group.bastion_nsg]
 }
 
 # Connect the security group to the subnet

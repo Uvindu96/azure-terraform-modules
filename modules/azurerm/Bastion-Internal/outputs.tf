@@ -74,3 +74,8 @@ output "storage_account_primary_connection_string" {
   depends_on = [azurerm_storage_account.storage_account]
   value      = azurerm_storage_account.storage_account.primary_connection_string
 }
+
+output "vm_public_ip_address" {
+  description = "Allocated public IP when public_ip_enabled = true, otherwise null."
+  value       = var.public_ip_enabled ? azurerm_public_ip.bastion_public_ip[0].ip_address : null
+}

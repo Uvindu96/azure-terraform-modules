@@ -304,3 +304,23 @@ variable "cross_tenant_replication_enabled" {
   description = "Enable or disable cross tenant replication"
   type        = bool
 }
+
+# --- Operator access (public IP + SSH allowlist on the bastion NSG) ---------
+
+variable "public_ip_enabled" {
+  description = "When true, provision a Standard public IP and attach it to the bastion NIC. Default false — prod should use VPN / Azure Bastion / network peering."
+  type        = bool
+  default     = false
+}
+
+variable "public_ip_abbreviation" {
+  description = "Prefix for the public IP resource name."
+  type        = string
+  default     = "pip"
+}
+
+variable "ssh_source_ip_rules" {
+  description = "Source IP / CIDR allowlist for inbound TCP 22 on the bastion subnet NSG. Empty = no public SSH rule."
+  type        = list(string)
+  default     = []
+}

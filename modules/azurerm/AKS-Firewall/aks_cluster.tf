@@ -41,6 +41,11 @@ resource "azurerm_kubernetes_cluster" "aks_cluster" {
   lifecycle {
     ignore_changes = [
       default_node_pool[0].node_count,
+      # min/max_count drift when the cluster autoscaler bumps the system pool
+      # (or operators adjust capacity in portal). Legitimate ops activity —
+      # Terraform shouldn't fight it on every unrelated plan.
+      default_node_pool[0].min_count,
+      default_node_pool[0].max_count,
       windows_profile,
       default_node_pool[0].orchestrator_version,
       microsoft_defender,
